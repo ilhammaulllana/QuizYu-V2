@@ -8,6 +8,10 @@ import '../services/api_service.dart';
 class QuizNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
   QuizNotifier() : super(const AsyncValue.data(null));
 
+  // Token pembatalan: dinaikkan saat pengguna membatalkan, agar hasil permintaan
+  // yang masih berjalan tidak menimpa state yang sudah direset.
+  int _requestToken = 0;
+
   /// Memulai sesi kuis baru berdasarkan topik, jumlah soal, dan tingkat kesulitan yang diberikan.
   Future<void> startQuiz({
     required String topic,
@@ -15,6 +19,7 @@ class QuizNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
     required String difficulty,
     String modelVersion = 'Standard',
   }) async {
+    final token = ++_requestToken;
     state = const AsyncValue.loading();
     try {
       final result = await ApiService().generateQuiz(
@@ -24,6 +29,7 @@ class QuizNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
         modelVersion: modelVersion,
       );
 
+      if (token != _requestToken) return;
       if (result['is_valid'] == false) {
         final errorMsg = result['error_message'] ?? 'Gagal membuat kuis.';
         state = AsyncValue.error(errorMsg, StackTrace.current);
@@ -42,8 +48,10 @@ class QuizNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
         topic: result['topic'] ?? topic,
       );
 
+      if (token != _requestToken) return;
       state = AsyncValue.data(session);
     } catch (e, stack) {
+      if (token != _requestToken) return;
       // Tidak ada fallback lokal — langsung tampilkan pesan error ke pengguna
       final errMsg = e.toString().replaceAll('Exception: ', '');
       state = AsyncValue.error(errMsg, stack);
@@ -112,15 +120,17 @@ class QuizNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
     // Periksa apakah perlu fokus pada topik lemah / perbaikan
     if (settings.focusArea == 'Peluang perbaikan' && prevSession != null) {
       // Temukan soal-soal yang salah dijawab
-      final incorrect = prevSession.questions.where((q) {
-        final ans = prevSession.selectedAnswers[prevSession.questions.indexOf(q)];
-        return ans != q.correctAnswerIndex;
-      }).toList();
+      final incorrect = <QuizQuestion>[];
+      for (var i = 0; i < prevSession.questions.length; i++) {
+        final ans = prevSession.selectedAnswers[i];
+        if (ans != prevSession.questions[i].correctAnswerIndex) {
+          incorrect.add(prevSession.questions[i]);
+        }
+      }
 
       if (incorrect.isNotEmpty) {
+        final token = ++_requestToken;
         state = const AsyncValue.loading();
-        // Simulasi jeda loading
-        await Future.delayed(const Duration(seconds: 2));
 
         // Buat soal yang berpusat pada konsep-konsep yang salah
         List<QuizQuestion> newQuestions = [];
@@ -136,17 +146,19 @@ class QuizNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
             modelVersion: settings.modelVersion,
           );
 
+          if (token != _requestToken) return;
           if (res['is_valid'] == false) {
             state = AsyncValue.error(res['error_message'] ?? 'Gagal membuat kuis.', StackTrace.current);
             return;
           }
           rawQuestions = res['questions'] ?? [];
         } catch (e) {
-            state = AsyncValue.error(
-              e.toString().replaceAll('Exception: ', ''),
-              StackTrace.current,
-            );
-            return;
+          if (token != _requestToken) return;
+          state = AsyncValue.error(
+            e.toString().replaceAll('Exception: ', ''),
+            StackTrace.current,
+          );
+          return;
         }
 
         final fetchedQuestions = rawQuestions.asMap().entries.map((entry) {
@@ -175,6 +187,7 @@ class QuizNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
         // Acak urutan soal agar terasa baru
         newQuestions.shuffle();
 
+        if (token != _requestToken) return;
         state = AsyncValue.data(QuizSession(
           questions: newQuestions,
           topic: '$topic (Fokus Perbaikan)',
@@ -194,6 +207,7 @@ class QuizNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
 
   /// Mereset sesi kuis menjadi null (kembali ke layar utama / Zero-State).
   void resetQuiz() {
+    _requestToken++;
     state = const AsyncValue.data(null);
   }
 }

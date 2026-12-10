@@ -429,73 +429,119 @@ class QuizScreen extends ConsumerWidget {
     required bool isMobile,
     required ThemeData theme,
   }) {
-    if (isAnswered) {
-      return ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: theme.primaryColor,
-          foregroundColor: Colors.white,
-          padding: EdgeInsets.symmetric(vertical: isMobile ? 14 : 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-          elevation: 0,
-        ),
-        onPressed: () {
-          ref.read(quizProvider.notifier).nextQuestion();
-        },
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              questionIdx == totalQuestions - 1
-                  ? 'Lihat Hasil'
-                  : 'Soal Berikutnya',
-              style: TextStyle(
-                fontSize: isMobile ? 15 : 16,
-                fontWeight: FontWeight.bold,
+    final Widget primaryAction = isAnswered
+        ? ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: theme.primaryColor,
+              foregroundColor: Colors.white,
+              padding: EdgeInsets.symmetric(vertical: isMobile ? 14 : 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              elevation: 0,
+            ),
+            onPressed: () {
+              ref.read(quizProvider.notifier).nextQuestion();
+            },
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  questionIdx == totalQuestions - 1
+                      ? 'Lihat Hasil'
+                      : 'Soal Berikutnya',
+                  style: TextStyle(
+                    fontSize: isMobile ? 15 : 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  questionIdx == totalQuestions - 1
+                      ? Icons.analytics_rounded
+                      : Icons.arrow_forward_rounded,
+                  size: 18,
+                ),
+              ],
+            ),
+          )
+        : OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
+              padding: EdgeInsets.symmetric(vertical: isMobile ? 14 : 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
               ),
             ),
-            const SizedBox(width: 8),
-            Icon(
-              questionIdx == totalQuestions - 1
-                  ? Icons.analytics_rounded
-                  : Icons.arrow_forward_rounded,
-              size: 18,
+            onPressed: () {
+              ref.read(quizProvider.notifier).skipQuestion();
+              ref.read(quizProvider.notifier).nextQuestion();
+            },
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  'Lewati Soal',
+                  style: TextStyle(
+                    fontSize: isMobile ? 15 : 16,
+                    color: const Color(0xFF475569),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.skip_next_rounded,
+                  color: Color(0xFF475569),
+                  size: 18,
+                ),
+              ],
             ),
-          ],
-        ),
-      );
-    }
+          );
 
-    return OutlinedButton(
-      style: OutlinedButton.styleFrom(
-        side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
-        padding: EdgeInsets.symmetric(vertical: isMobile ? 14 : 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-      onPressed: () {
-        ref.read(quizProvider.notifier).skipQuestion();
-        ref.read(quizProvider.notifier).nextQuestion();
-      },
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            'Lewati Soal',
-            style: TextStyle(
-              fontSize: isMobile ? 15 : 16,
-              color: const Color(0xFF475569),
-              fontWeight: FontWeight.bold,
+    // Soal pertama tidak punya tujuan "sebelumnya".
+    if (questionIdx == 0) return primaryAction;
+
+    return Row(
+      children: [
+        OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
+            padding: EdgeInsets.symmetric(
+              horizontal: isMobile ? 14 : 18,
+              vertical: isMobile ? 14 : 16,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
             ),
           ),
-          const SizedBox(width: 8),
-          const Icon(
-            Icons.skip_next_rounded,
-            color: Color(0xFF475569),
-            size: 18,
+          onPressed: () {
+            ref.read(quizProvider.notifier).previousQuestion();
+          },
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.arrow_back_rounded,
+                color: Color(0xFF475569),
+                size: 18,
+              ),
+              if (!isMobile) ...[
+                const SizedBox(width: 8),
+                const Text(
+                  'Sebelumnya',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Color(0xFF475569),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ],
           ),
-        ],
-      ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: primaryAction),
+      ],
     );
   }
 

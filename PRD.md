@@ -8,7 +8,7 @@
 
 ## 1. Ringkasan produk
 
-Quizyu adalah aplikasi belajar mandiri yang mengubah topik teks menjadi kuis pilihan ganda. Pengguna menjawab pertanyaan, melihat ringkasan hasil, lalu dapat meminta panduan belajar berbasis jawaban yang salah. Aplikasi dibuat dengan Flutter dan Riverpod; layanan backend Express menghubungkan aplikasi ke Google Gemini dan menyediakan generator fallback.
+Quizyu adalah aplikasi belajar mandiri yang mengubah topik teks menjadi kuis pilihan ganda. Pengguna menjawab pertanyaan, melihat ringkasan hasil, lalu dapat meminta panduan belajar berbasis jawaban yang salah. Aplikasi dibuat dengan Flutter dan Riverpod; layanan backend Express menghubungkan aplikasi ke Google Gemini. Tidak ada generator fallback lokal maupun di backend: bila AI gagal atau kredensial tidak tersedia, aplikasi menampilkan pesan kegagalan.
 
 Nilai utama Quizyu adalah memperpendek jarak antara “ingin belajar suatu topik” dan “mulai berlatih serta memahami kesalahan”. Produk saat ini berfokus pada satu sesi kuis; akun, penyimpanan riwayat jangka panjang, dan fitur sosial tidak tercermin dalam implementasi.
 
@@ -58,8 +58,7 @@ Ingin berlatih konsep bidang kerja atau teknologi tertentu secara mandiri.
 - **Backend:** Node.js dan Express, dengan endpoint untuk membuat kuis dan panduan belajar.
 - **AI:** integrasi `@google/generative-ai`; nama model dipilih di backend dan perlu diverifikasi terhadap ketersediaan API saat deployment.
 - **URL backend klien:** `https://quiz-yu-v2-cki8.vercel.app` ditetapkan di `lib/services/api_service.dart`.
-- **Fallback klien:** jika panggilan backend gagal, aplikasi mencoba generator lokal di `lib/services/mock_data.dart`.
-- **Fallback backend:** backend menyediakan bank soal topik tertentu dan template generik, serta fallback panduan belajar.
+- **Penanganan kegagalan:** tidak ada fallback lokal maupun backend. Kegagalan jaringan, kredensial AI tidak tersedia, atau respons AI tidak valid langsung ditampilkan sebagai pesan error terklasifikasi (`[OFFLINE]`, `[QUOTA_EXCEEDED]`, `[SYSTEM_ERROR]`).
 
 Model AI tertentu, status deployment URL, pipeline CI/CD, dan konfigurasi kunci API tidak dianggap sebagai jaminan produk dalam PRD ini karena tidak dapat dipastikan dari seluruh kondisi deployment hanya melalui kode repositori.
 
@@ -68,7 +67,7 @@ Model AI tertentu, status deployment URL, pipeline CI/CD, dan konfigurasi kunci 
 1. Pengguna membuka beranda dan memasukkan topik belajar.
 2. Pengguna dapat membuka pengaturan untuk memilih cakupan latihan, jumlah soal, dan tingkat kesulitan.
 3. Aplikasi mendeteksi jumlah soal yang ditulis di prompt bila nilainya berada pada rentang 1–30; jika tidak, nilai pengaturan digunakan.
-4. Aplikasi menampilkan layar pemuatan, lalu meminta soal ke backend. Bila permintaan gagal, klien mencoba data fallback lokal.
+4. Aplikasi menampilkan layar pemuatan, lalu meminta soal ke backend. Bila permintaan gagal, aplikasi menampilkan pesan error dan pengguna dapat mencoba lagi atau membatalkan.
 5. Pengguna menjawab atau melewati pertanyaan dan dapat membuka petunjuk yang tersedia.
 6. Setelah sesi selesai, aplikasi menampilkan akurasi, jumlah benar, salah, dan dilewati.
 7. Pengguna dapat membuat panduan analisis berdasarkan soal yang salah atau meminta kuis tambahan/fokus perbaikan.
@@ -114,7 +113,7 @@ Model AI tertentu, status deployment URL, pipeline CI/CD, dan konfigurasi kunci 
 - Kirim topik dan soal yang salah atau terlewat ke endpoint panduan belajar.
 - Tampilkan hasil sebagai Markdown.
 - Bila tidak ada jawaban salah/terlewat, tampilkan pesan apresiasi dan arahan untuk melanjutkan latihan.
-- Bila AI tidak tersedia, backend atau klien dapat menyajikan panduan fallback.
+- Bila AI tidak tersedia, endpoint mengembalikan error dan aplikasi menampilkan pesan kegagalan; tidak ada panduan fallback.
 
 ### F-06 — Pengaturan fokus latihan
 
@@ -123,13 +122,12 @@ Model AI tertentu, status deployment URL, pipeline CI/CD, dan konfigurasi kunci 
 - Bila tidak ada kesalahan sebelumnya, alur kembali ke pembuatan kuis biasa.
 - Kualitas pemetaan soal baru ke kelemahan konsep belum dapat dijamin oleh implementasi saat ini.
 
-### F-07 — Kegagalan dan fallback
+### F-07 — Kegagalan dan penanganan error
 
 - Kegagalan jaringan/backend harus menghasilkan umpan balik yang dapat dipahami.
-- Backend mendukung fallback kuis dan panduan ketika kredensial AI tidak tersedia atau model gagal.
-- Klien mencoba generator lokal bila permintaan API gagal.
-- Hasil fallback dapat berbeda cakupan dan kualitasnya dari hasil AI; produk perlu memberi penanda yang jelas agar pengguna tidak mengira semua konten dihasilkan AI.
-- Rangkaian model fallback dan pemisahan error kuota perlu dipelihara berdasarkan dukungan aktual Google AI API, bukan diasumsikan tetap.
+- Tidak ada fallback kuis maupun panduan: bila kredensial AI tidak tersedia atau semua model gagal, endpoint mengembalikan 503 dan aplikasi menampilkan pesan kegagalan.
+- Karena seluruh konten berasal dari AI, penanda "hasil fallback" tidak diperlukan; produk cukup menandai bahwa konten dihasilkan AI dan dapat keliru.
+- Rangkaian model yang dicoba berurutan perlu dipelihara berdasarkan dukungan aktual Google AI API, bukan diasumsikan tetap.
 
 ### F-08 — Pilihan model
 
@@ -149,7 +147,7 @@ Model AI tertentu, status deployment URL, pipeline CI/CD, dan konfigurasi kunci 
 ## 8. Batasan dan risiko yang diketahui
 
 - Sesi dan pengaturan berada dalam state aplikasi; penyimpanan persisten/akun tidak terlihat pada implementasi saat ini.
-- Generator fallback mencakup bank/template soal, sehingga relevansi dan kedalaman konten dapat tidak merata untuk topik bebas.
+- Ketersediaan aplikasi bergantung penuh pada kuota dan ketersediaan API Gemini; tanpa itu tidak ada kuis maupun panduan yang dapat dihasilkan.
 - Konten AI dapat mengandung kekeliruan. Pengguna perlu dapat memahami bahwa soal dan ulasan adalah materi bantu, bukan sumber otoritatif.
 - Endpoint produksi dikonfigurasi langsung pada klien; status aktif dan pemantauan operasionalnya perlu dipastikan oleh pemilik deployment.
 - Backend menerima input pengguna dan mengirim sebagian data sesi ke AI; batas ukuran, rate limiting, dan proteksi penyalahgunaan harus dipastikan sebelum penggunaan luas.
@@ -162,7 +160,7 @@ Model AI tertentu, status deployment URL, pipeline CI/CD, dan konfigurasi kunci 
 3. Pengguna dapat menjawab, melewati, dan menyelesaikan semua pertanyaan.
 4. Hasil menampilkan hitungan yang konsisten dengan jawaban sesi.
 5. Panduan belajar dapat dibuka dari hasil dan memakai data soal yang belum dikuasai.
-6. Kegagalan layanan tidak menutup aplikasi secara tak tertangani dan mencoba fallback sesuai alur yang tersedia.
+6. Kegagalan layanan tidak menutup aplikasi secara tak tertangani dan menampilkan pesan error yang dapat dipahami.
 7. Pengguna dapat kembali ke beranda dan memulai sesi baru.
 
 ## 10. Metrik keberhasilan yang disarankan
@@ -173,7 +171,7 @@ Belum ada analitik penggunaan yang ditemukan di repositori. Jika analitik ditamb
 - median waktu dari submit topik ke pertanyaan pertama;
 - tingkat penyelesaian sesi;
 - proporsi sesi yang membuka panduan belajar;
-- tingkat kegagalan API dan frekuensi fallback;
+- tingkat kegagalan API dan sebaran jenis error (`[OFFLINE]`, `[QUOTA_EXCEEDED]`, `[SYSTEM_ERROR]`);
 - rating kegunaan konten soal/panduan dari pengguna.
 
 Tetapkan baseline dan target angka setelah ada instrumentasi dan data nyata; jangan menganggap angka target sebagai fakta sebelum divalidasi.
@@ -183,7 +181,7 @@ Tetapkan baseline dan target angka setelah ada instrumentasi dan data nyata; jan
 ### P0 — Kualitas dan keandalan inti
 
 - Validasi respons soal secara ketat (jumlah, struktur opsi, indeks jawaban, duplikasi, dan teks kosong).
-- Tandai dengan jelas apakah hasil berasal dari AI atau generator fallback.
+- Tandai dengan jelas bahwa soal dan ulasan dihasilkan AI serta dapat keliru.
 - Tinjau konsistensi akurasi, hitungan jawaban terlewat, serta penentuan daftar soal untuk panduan.
 - Pastikan timeout, pembatalan, dan pesan kegagalan berperilaku sesuai di web dan perangkat.
 - Tetapkan batas input, payload, serta perlindungan dasar endpoint.
@@ -204,8 +202,7 @@ Tetapkan baseline dan target angka setelah ada instrumentasi dan data nyata; jan
 
 - Aplikasi dan state: `lib/views/`, `lib/providers/`, `lib/models/`.
 - Komunikasi API: `lib/services/api_service.dart`.
-- Fallback lokal: `lib/services/mock_data.dart`.
-- Endpoint dan fallback backend: `backend/index.js`, `backend/api/index.js`.
+- Endpoint backend: `backend/index.js`, `backend/api/index.js`.
 - Konfigurasi klien/dependensi: `pubspec.yaml`, `backend/package.json`.
 
 ---

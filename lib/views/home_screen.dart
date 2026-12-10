@@ -84,7 +84,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
-    final theme = Theme.of(context);
     final screenWidth = MediaQuery.of(context).size.width;
 
     // Titik henti responsif (Breakpoints)
@@ -102,81 +101,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final double logoSize = isDesktop ? 48.0 : (isTablet ? 40.0 : 32.0);
     final double logoIconSize = isDesktop ? 28.0 : (isTablet ? 24.0 : 18.0);
     final double logoTextSize = isDesktop ? 28.0 : (isTablet ? 24.0 : 20.0);
-
-    // Dengarkan perubahan error pada quizState dan tampilkan snackbar
-    ref.listen<AsyncValue>(quizProvider, (previous, next) {
-      next.whenOrNull(
-        error: (error, stackTrace) {
-          final rawMsg = error.toString().replaceAll('Exception: ', '');
-
-          final isOffline =
-              rawMsg.contains('[OFFLINE]') ||
-              rawMsg.toLowerCase().contains('tidak ada koneksi') ||
-              rawMsg.toLowerCase().contains('periksa jaringan') ||
-              rawMsg.toLowerCase().contains('jaringan terputus');
-
-          final isQuota =
-              !isOffline &&
-              (rawMsg.contains('[QUOTA_EXCEEDED]') ||
-                  rawMsg.toLowerCase().contains('rate limit') ||
-                  rawMsg.toLowerCase().contains('429') ||
-                  rawMsg.toLowerCase().contains('kuota'));
-
-          final displayMsg = rawMsg
-              .replaceAll('[OFFLINE] ', '')
-              .replaceAll('[QUOTA_EXCEEDED] ', '')
-              .replaceAll('[SYSTEM_ERROR] ', '');
-
-          if (isOffline) {
-            debugPrint('🌐 [LOG TIDAK ADA KONEKSI INTERNET] $displayMsg');
-          } else if (isQuota) {
-            debugPrint('⏳ [LOG BATAS KUOTA AI GEMINI TERLAMPAUI] $displayMsg');
-          } else {
-            debugPrint('❌ [LOG KESALAHAN SISTEM] $displayMsg');
-          }
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Row(
-                children: [
-                  Icon(
-                    isOffline
-                        ? Icons.wifi_off_rounded
-                        : isQuota
-                        ? Icons.hourglass_top_rounded
-                        : Icons.error_outline_rounded,
-                    color: Colors.white,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      displayMsg,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ],
-              ),
-              backgroundColor: isOffline
-                  ? const Color(0xFFD97706)
-                  : isQuota
-                  ? const Color(0xFF7F5AF0)
-                  : theme.colorScheme.error,
-              behavior: SnackBarBehavior.floating,
-              duration: const Duration(seconds: 5),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              margin: const EdgeInsets.all(16),
-              action: SnackBarAction(
-                label: 'Coba Lagi',
-                textColor: Colors.white,
-                onPressed: () => _focusNode.requestFocus(),
-              ),
-            ),
-          );
-        },
-      );
-    });
 
     return Scaffold(
       backgroundColor: Colors.white,

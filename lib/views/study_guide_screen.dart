@@ -66,7 +66,7 @@ class StudyGuideScreen extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(15),
                         boxShadow: [
                           BoxShadow(
-                            color: primaryPurple.withOpacity(0.25),
+                            color: primaryPurple.withValues(alpha: 0.25),
                             blurRadius: 15,
                             offset: const Offset(0, 5),
                           ),
@@ -118,9 +118,8 @@ class StudyGuideScreen extends ConsumerWidget {
                                           ),
                                           boxShadow: [
                                             BoxShadow(
-                                              color: const Color(
-                                                0xFF64748B,
-                                              ).withOpacity(0.07),
+                                              color: const Color(0xFF64748B)
+                                                  .withValues(alpha: 0.07),
                                               blurRadius: 25,
                                               offset: const Offset(0, 8),
                                             ),
@@ -412,7 +411,7 @@ class StudyGuideScreen extends ConsumerWidget {
           border: Border.all(color: const Color(0xFFEAE8F4)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 20,
               offset: const Offset(0, 8),
             ),
@@ -425,7 +424,7 @@ class StudyGuideScreen extends ConsumerWidget {
               width: 75,
               height: 75,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                color: color.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, size: 35, color: color),
