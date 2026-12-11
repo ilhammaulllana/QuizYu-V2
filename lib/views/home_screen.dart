@@ -6,6 +6,7 @@ import '../providers/history_notifier.dart';
 import '../providers/quiz_notifier.dart';
 import '../providers/settings_notifier.dart';
 import '../theme/app_palette.dart';
+import 'study_guide_screen.dart';
 import 'widgets/quizyu_header.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -538,62 +539,102 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ? p.successSoft
         : (entry.accuracy >= 50 ? p.warningSoft : p.errorSoft);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: p.surface,
+    return Material(
+      color: p.surface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: p.border),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: accentSoft,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Text(
-              '${entry.accuracy}%',
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w800,
-                color: accent,
-              ),
-            ),
+        onTap: () => _openGuide(entry),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: p.border),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  entry.topic,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: accentSoft,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Text(
+                  '${entry.accuracy}%',
                   style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: p.textPrimary,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: accent,
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  '${entry.correct} dari ${entry.total} soal benar',
-                  style: TextStyle(fontSize: 12, color: p.textMuted),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      entry.topic,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: p.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${entry.correct} dari ${entry.total} soal benar',
+                      style: TextStyle(fontSize: 12, color: p.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+              if (entry.hasGuide) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: p.primarySoft,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: p.primaryBorder),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.menu_book_rounded, size: 12, color: p.primary),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Panduan',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: p.primary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
-            ),
+              const SizedBox(width: 8),
+              Text(
+                _formatRelativeDate(entry.completedAt),
+                style: TextStyle(fontSize: 11.5, color: p.textFaint),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Text(
-            _formatRelativeDate(entry.completedAt),
-            style: TextStyle(fontSize: 11.5, color: p.textFaint),
-          ),
-        ],
+        ),
       ),
+    );
+  }
+
+  void _openGuide(QuizHistoryEntry entry) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (context) => StudyGuideScreen(entry: entry)),
     );
   }
 
