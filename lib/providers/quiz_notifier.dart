@@ -57,6 +57,16 @@ class QuizNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
         final json = entry.value;
         return QuizQuestion.fromJson(json, 'q_$idx');
       }).toList();
+      // Tanpa soal, QuizScreen hanya bisa menampilkan spinner tanpa timeout
+      // (lihat QuizScreen: currentQuestion == null). Jadi jangan pernah
+      // menyerahkan sesi kosong ke UI — laporkan sebagai kegagalan.
+      if (questions.isEmpty) {
+        state = AsyncValue.error(
+          '[SYSTEM_ERROR] Server tidak mengembalikan soal. Silakan coba lagi.',
+          StackTrace.current,
+        );
+        return;
+      }
 
       final session = QuizSession(
         questions: questions,

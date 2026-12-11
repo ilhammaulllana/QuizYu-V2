@@ -218,7 +218,9 @@ class _StudyGuideScreenState extends ConsumerState<StudyGuideScreen> {
         rawMsg.toLowerCase().contains('periksa jaringan') ||
         rawMsg.toLowerCase().contains('jaringan terputus');
 
-    final isQuota = !isOffline &&
+    final isTimeout = !isOffline && rawMsg.contains('[TIMEOUT]');
+
+    final isQuota = !isOffline && !isTimeout &&
         (rawMsg.contains('[QUOTA_EXCEEDED]') ||
             rawMsg.toLowerCase().contains('rate limit') ||
             rawMsg.toLowerCase().contains('429') ||
@@ -226,26 +228,33 @@ class _StudyGuideScreenState extends ConsumerState<StudyGuideScreen> {
 
     final displayMsg = rawMsg
         .replaceAll('[OFFLINE] ', '')
+        .replaceAll('[TIMEOUT] ', '')
         .replaceAll('[QUOTA_EXCEEDED] ', '')
         .replaceAll('[SYSTEM_ERROR] ', '');
 
     final accentColor = isOffline
         ? p.warning
-        : isQuota
-            ? p.primary
-            : p.error;
+        : isTimeout
+            ? p.warning
+            : isQuota
+                ? p.primary
+                : p.error;
 
     final titleText = isOffline
         ? 'Koneksi Internet Terputus'
-        : isQuota
-            ? 'Kuota Gemini AI Terlampaui'
-            : 'Gagal Memuat Analisis';
+        : isTimeout
+            ? 'Server Terlalu Lama Merespons'
+            : isQuota
+                ? 'Kuota Gemini AI Terlampaui'
+                : 'Gagal Memuat Analisis';
 
     final iconData = isOffline
         ? Icons.wifi_off_rounded
-        : isQuota
-            ? Icons.hourglass_top_rounded
-            : Icons.error_outline_rounded;
+        : isTimeout
+            ? Icons.hourglass_bottom_rounded
+            : isQuota
+                ? Icons.hourglass_top_rounded
+                : Icons.error_outline_rounded;
 
     return _errorState(
       p: p,

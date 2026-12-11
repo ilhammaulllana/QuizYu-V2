@@ -27,7 +27,7 @@ Future<void> _pump(
 }
 
 void main() {
-  testWidgets('cancel button appears after 60s and fires onCancel', (t) async {
+  testWidgets('cancel button appears after 20s and fires onCancel', (t) async {
     var cancelled = 0;
     await _pump(
       t,
@@ -35,7 +35,7 @@ void main() {
     );
     await t.pump(const Duration(seconds: 5));
     expect(find.text('Batal & Kembali ke Beranda'), findsNothing);
-    await t.pump(const Duration(seconds: 56));
+    await t.pump(const Duration(seconds: 16));
     expect(find.text('Batal & Kembali ke Beranda'), findsOneWidget);
     await t.pump(const Duration(milliseconds: 400));
     await t.tap(find.text('Batal & Kembali ke Beranda'));
@@ -67,16 +67,29 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('tiny viewport does not overflow', (t) async {
+  testWidgets('cancel button stays reachable on a short viewport', (t) async {
+    // Jendela browser pendek: tombol batal ada di bawah lipatan, jadi layar
+    // harus bisa di-scroll agar pengguna tidak terjebak selamanya.
     await _pump(
       t,
       const GorgeousLoadingScreen(),
-      size: const Size(320, 480),
+      size: const Size(844, 390),
     );
-    await t.pump(const Duration(seconds: 61));
+    await t.pump(const Duration(seconds: 21));
     await t.pump(const Duration(milliseconds: 400));
-    expect(find.text('Batal & Kembali ke Beranda'), findsOneWidget);
     expect(t.takeException(), isNull);
+
+    final scroller = find.byType(SingleChildScrollView);
+    expect(scroller, findsOneWidget);
+
+    await t.dragUntilVisible(
+      find.text('Batal & Kembali ke Beranda'),
+      scroller,
+      const Offset(0, -60),
+    );
+    final rect = t.getRect(find.text('Batal & Kembali ke Beranda'));
+    expect(rect.bottom, lessThanOrEqualTo(390.0),
+        reason: 'tombol batal harus bisa dibawa ke area terlihat');
   });
 
   testWidgets('custom messages drive step count', (t) async {

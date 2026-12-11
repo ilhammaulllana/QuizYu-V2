@@ -65,9 +65,10 @@ class _GorgeousLoadingScreenState extends ConsumerState<GorgeousLoadingScreen>
       });
     });
 
-    // Tombol batal muncul setelah 60 detik agar permintaan lambat tetap bisa
-    // dibatalkan tanpa mengganggu alur normal.
-    _cancelTimer = Timer(const Duration(seconds: 60), () {
+    // Tombol batal muncul setelah 20 detik agar permintaan lambat tetap bisa
+    // dibatalkan tanpa mengganggu alur normal. Jangan lebih lama: di web
+    // pengguna tidak punya tombol back browser untuk keluar dari layar ini.
+    _cancelTimer = Timer(const Duration(seconds: 20), () {
       if (!mounted) return;
       setState(() => _showCancelButton = true);
     });
@@ -119,8 +120,10 @@ class _GorgeousLoadingScreenState extends ConsumerState<GorgeousLoadingScreen>
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
+          // Harus bisa di-scroll: di jendela pendek (mis. browser landscape)
+          // tombol batal berada di bawah lipatan, dan tanpa scroll pengguna
+          // tidak punya jalan keluar sama sekali.
           return SingleChildScrollView(
-            physics: const NeverScrollableScrollPhysics(),
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 minHeight: constraints.maxHeight.isFinite

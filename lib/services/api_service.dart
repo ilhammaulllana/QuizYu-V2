@@ -60,10 +60,17 @@ class ApiService {
 
   /// Fungsi bantuan untuk mengekstrak pesan error jaringan dan offline yang ramah pengguna.
   String _parseDioError(DioException e) {
-    if (e.type == DioExceptionType.connectionError ||
-        e.type == DioExceptionType.connectionTimeout ||
+    // Timeout dan koneksi terputus adalah dua hal berbeda: timeout berarti
+    // server lambat/terjebak, bukan perangkat offline. Di web keduanya dulu
+    // dilaporkan sebagai "tidak ada koneksi internet", yang menyesatkan.
+    if (e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.sendTimeout ||
-        e.type == DioExceptionType.receiveTimeout ||
+        e.type == DioExceptionType.receiveTimeout) {
+      debugPrint('⏱️ [LOG SERVER TIMEOUT] Permintaan melewati batas waktu (Path: ${e.requestOptions.path})');
+      return '[TIMEOUT] Server terlalu lama merespons. Silakan coba lagi.';
+    }
+
+    if (e.type == DioExceptionType.connectionError ||
         (e.error != null && e.error.toString().contains('SocketException'))) {
       debugPrint('🌐 [LOG TIDAK ADA KONEKSI INTERNET] Perangkat offline / jaringan terputus (Path: ${e.requestOptions.path})');
       return '[OFFLINE] Tidak ada koneksi internet. Silakan periksa jaringan Anda dan coba lagi.';

@@ -35,7 +35,8 @@ class MainNavigationWrapper extends ConsumerWidget {
               rawMsg.toLowerCase().contains('tidak ada koneksi') ||
               rawMsg.toLowerCase().contains('periksa jaringan') ||
               rawMsg.toLowerCase().contains('jaringan terputus');
-          final isQuota = !isOffline && (
+          final isTimeout = !isOffline && rawMsg.contains('[TIMEOUT]');
+          final isQuota = !isOffline && !isTimeout && (
               rawMsg.contains('[QUOTA_EXCEEDED]') ||
               rawMsg.toLowerCase().contains('rate limit') ||
               rawMsg.toLowerCase().contains('429') ||
@@ -44,11 +45,14 @@ class MainNavigationWrapper extends ConsumerWidget {
 
           final displayMsg = rawMsg
               .replaceAll('[OFFLINE] ', '')
+              .replaceAll('[TIMEOUT] ', '')
               .replaceAll('[QUOTA_EXCEEDED] ', '')
               .replaceAll('[SYSTEM_ERROR] ', '');
 
           if (isOffline) {
             debugPrint('🌐 [LOG TIDAK ADA KONEKSI INTERNET] $displayMsg');
+          } else if (isTimeout) {
+            debugPrint('⏱️ [LOG SERVER TIMEOUT] $displayMsg');
           } else if (isQuota) {
             debugPrint('⏳ [LOG BATAS KUOTA AI GEMINI TERLAMPAUI] $displayMsg');
           } else {
@@ -65,9 +69,11 @@ class MainNavigationWrapper extends ConsumerWidget {
                     Icon(
                       isOffline
                           ? Icons.wifi_off_rounded
-                          : isQuota
-                              ? Icons.hourglass_top_rounded
-                              : Icons.error_outline_rounded,
+                          : isTimeout
+                              ? Icons.hourglass_bottom_rounded
+                              : isQuota
+                                  ? Icons.hourglass_top_rounded
+                                  : Icons.error_outline_rounded,
                       color: palette.onPrimary,
                     ),
                     const SizedBox(width: 12),
@@ -81,9 +87,11 @@ class MainNavigationWrapper extends ConsumerWidget {
                 ),
                 backgroundColor: isOffline
                     ? palette.warning
-                    : isQuota
-                        ? palette.primary
-                        : palette.error,
+                    : isTimeout
+                        ? palette.warning
+                        : isQuota
+                            ? palette.primary
+                            : palette.error,
                 behavior: SnackBarBehavior.floating,
                 duration: const Duration(seconds: 5),
                 shape: RoundedRectangleBorder(
