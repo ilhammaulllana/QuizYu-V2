@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/quiz_notifier.dart';
+import '../theme/app_palette.dart';
 
 class GorgeousLoadingScreen extends ConsumerStatefulWidget {
   final String title;
@@ -79,16 +80,17 @@ class _GorgeousLoadingScreenState extends ConsumerState<GorgeousLoadingScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final p = context.palette;
 
     final content = Container(
       constraints: const BoxConstraints.expand(),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: RadialGradient(
           center: Alignment.center,
           radius: 1.0,
           colors: [
-            Color(0xFFEBF5FF), // Biru lembut di bagian tengah
-            Colors.white, // Putih bersih di bagian tepi
+            p.heroGlow, // Cahaya lembut di bagian tengah
+            p.background, // Warna latar di bagian tepi
           ],
           stops: [0.0, 0.8],
         ),
@@ -110,14 +112,14 @@ class _GorgeousLoadingScreenState extends ConsumerState<GorgeousLoadingScreen>
                       shape: BoxShape.circle,
                       gradient: SweepGradient(
                         colors: [
-                          theme.primaryColor,
+                          p.primary,
                           theme.colorScheme.secondary,
-                          theme.primaryColor.withValues(alpha: 0.1),
+                          p.primary.withValues(alpha: 0.1),
                         ],
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: theme.primaryColor.withValues(alpha: 0.2),
+                          color: p.primary.withValues(alpha: 0.2),
                           blurRadius: 20,
                           spreadRadius: 2,
                         ),
@@ -127,10 +129,10 @@ class _GorgeousLoadingScreenState extends ConsumerState<GorgeousLoadingScreen>
                       padding: const EdgeInsets.all(4.0),
                       child: Container(
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: p.surface,
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: const Color(0xFFE2E8F0),
+                            color: p.border,
                             width: 1.5,
                           ),
                         ),
@@ -143,15 +145,15 @@ class _GorgeousLoadingScreenState extends ConsumerState<GorgeousLoadingScreen>
             const SizedBox(height: 40),
             // Teks loading utama berkilau
             ShaderMask(
-              shaderCallback: (bounds) => const LinearGradient(
-                colors: [Color(0xFF7F5AF0), Color(0xFF9061F9)],
+              shaderCallback: (bounds) => LinearGradient(
+                colors: p.brandGradient,
               ).createShader(bounds),
               child: Text(
                 widget.title,
                 style: const TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: AppPalette.onBrand,
                   letterSpacing: 1.2,
                 ),
               ),
@@ -175,9 +177,9 @@ class _GorgeousLoadingScreenState extends ConsumerState<GorgeousLoadingScreen>
               child: Text(
                 _loadingMessages[_messageIndex],
                 key: ValueKey<int>(_messageIndex),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
-                  color: Color(0xFF64748B), // Teks abu-abu muted
+                  color: p.textMuted, // Teks abu-abu muted
                   fontStyle: FontStyle.italic,
                 ),
                 textAlign: TextAlign.center,
@@ -193,7 +195,7 @@ class _GorgeousLoadingScreenState extends ConsumerState<GorgeousLoadingScreen>
                   width: 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: theme.primaryColor.withValues(
+                    color: p.primary.withValues(
                       alpha: 0.3 + (index * 0.2),
                     ),
                     shape: BoxShape.circle,
@@ -205,8 +207,9 @@ class _GorgeousLoadingScreenState extends ConsumerState<GorgeousLoadingScreen>
               const SizedBox(height: 48),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF64748B),
-                  side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.2),
+                  foregroundColor: p.textSecondary,
+                  backgroundColor: p.surface,
+                  side: BorderSide(color: p.border, width: 1.2),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
                     vertical: 12,
@@ -236,6 +239,6 @@ class _GorgeousLoadingScreenState extends ConsumerState<GorgeousLoadingScreen>
       return content;
     }
 
-    return Scaffold(backgroundColor: Colors.white, body: content);
+    return Scaffold(backgroundColor: p.background, body: content);
   }
 }

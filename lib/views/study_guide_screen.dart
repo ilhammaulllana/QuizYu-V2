@@ -1,32 +1,100 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/quiz_history.dart';
+import '../providers/history_notifier.dart';
 import '../providers/quiz_notifier.dart';
 import '../providers/study_guide_notifier.dart';
+import '../services/api_service.dart';
+import '../theme/app_palette.dart';
 import 'loading_screen.dart';
+import 'widgets/study_guide_content.dart';
 
-const Color primaryPurple = Color(0xFF7950F2);
-const Color darkPurple = Color(0xFF6741E8);
-const Color backgroundColor = Color(0xFFF8F9FF);
-const Color darkText = Color(0xFF111827);
-const Color mutedText = Color(0xFF64748B);
+class StudyGuideScreen extends ConsumerStatefulWidget {
+  const StudyGuideScreen({super.key, this.entry});
 
-class StudyGuideScreen extends ConsumerWidget {
-  const StudyGuideScreen({super.key});
+  /// Bila diisi, layar menampilkan panduan milik entri riwayat tersebut
+  /// (memakai cache Markdown, atau membuat baru dari soal yang salah).
+  final QuizHistoryEntry? entry;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final guideState = ref.watch(studyGuideProvider);
+  ConsumerState<StudyGuideScreen> createState() => _StudyGuideScreenState();
+}
+
+class _StudyGuideScreenState extends ConsumerState<StudyGuideScreen> {
+  AsyncValue<String?>? _localGuide;
+
+  bool get _fromHistory => widget.entry != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final entry = widget.entry;
+    if (entry == null) return;
+    if (entry.hasGuide) {
+      _localGuide = AsyncValue.data(entry.markdown);
+    } else {
+      _localGuide = const AsyncValue.loading();
+      _generateForEntry();
+    }
+  }
+
+  Future<void> _generateForEntry() async {
+    final entry = widget.entry!;
+    setState(() => _localGuide = const AsyncValue.loading());
+    try {
+      final markdown = await ApiService().generateStudyGuide(
+        topic: entry.topic,
+        incorrectQuestions:
+            entry.reviewQuestions.map((q) => q.toJson()).toList(),
+      );
+      if (!mounted) return;
+      setState(() => _localGuide = AsyncValue.data(markdown));
+      await ref.read(historyProvider.notifier).saveGuide(entry.id, markdown);
+    } catch (e, stack) {
+      if (!mounted) return;
+      final message = e.toString().replaceAll('Exception: ', '');
+      setState(() => _localGuide = AsyncValue.error(message, stack));
+    }
+  }
+
+  /// Simpan panduan ke entri riwayat yang sesuai dengan topik sesi.
+  void _persistGuide(String? markdown) {
+    if (markdown == null || markdown.trim().isEmpty) return;
+    final session = ref.read(quizProvider).valueOrNull;
+    if (session == null) return;
+    ref.read(historyProvider.notifier).saveGuideForLatest(
+          markdown,
+          topic: session.topic,
+        );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+
+    if (!_fromHistory) {
+      // Panduan yang dibuat dari dashboard ikut disimpan ke riwayat. Bisa sudah
+      // selesai sebelum layar ini dibuka, jadi periksa nilai awal juga.
+      ref.listen(studyGuideProvider, (previous, next) {
+        _persistGuide(next.valueOrNull);
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _persistGuide(ref.read(studyGuideProvider).valueOrNull);
+      });
+    }
+    final guideState =
+        _fromHistory ? _localGuide! : ref.watch(studyGuideProvider);
 
     return Scaffold(
-      backgroundColor: backgroundColor,
+      backgroundColor: p.background,
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFF5F3FF), Color(0xFFFFFFFF), Color(0xFFF8FAFF)],
+            colors: [p.heroGlow, p.surface, p.background],
           ),
         ),
         child: SafeArea(
@@ -42,18 +110,18 @@ class StudyGuideScreen extends ConsumerWidget {
                   children: [
                     IconButton(
                       onPressed: () => Navigator.pop(context),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.arrow_back_rounded,
-                        color: darkText,
+                        color: p.textPrimary,
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Text(
+                    Text(
                       'QuizYu',
                       style: TextStyle(
                         fontSize: 23,
                         fontWeight: FontWeight.w800,
-                        color: primaryPurple,
+                        color: p.primary,
                         letterSpacing: -0.8,
                       ),
                     ),
@@ -62,19 +130,19 @@ class StudyGuideScreen extends ConsumerWidget {
                       width: 46,
                       height: 46,
                       decoration: BoxDecoration(
-                        color: primaryPurple,
+                        color: p.primary,
                         borderRadius: BorderRadius.circular(15),
                         boxShadow: [
                           BoxShadow(
-                            color: primaryPurple.withValues(alpha: 0.25),
+                            color: p.primary.withValues(alpha: 0.25),
                             blurRadius: 15,
                             offset: const Offset(0, 5),
                           ),
                         ],
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.menu_book_rounded,
-                        color: Colors.white,
+                        color: p.onPrimary,
                         size: 23,
                       ),
                     ),
@@ -94,180 +162,20 @@ class StudyGuideScreen extends ConsumerWidget {
                       ),
                       child: Column(
                         children: [
-                          // KONTEN PANDUAN BELAJAR
+                          if (_fromHistory) ...[
+                            _topicLabel(p, widget.entry!),
+                            const SizedBox(height: 12),
+                          ],
                           Expanded(
                             child: guideState.when(
                               data: (markdownText) {
                                 if (markdownText == null ||
                                     markdownText.isEmpty) {
-                                  return _emptyState();
+                                  return _emptyState(p);
                                 }
-
-                                return Column(
-                                  children: [
-                                    Expanded(
-                                      child: Container(
-                                        width: double.infinity,
-                                        decoration: BoxDecoration(
-                                          color: Colors.white,
-                                          borderRadius: BorderRadius.circular(
-                                            22,
-                                          ),
-                                          border: Border.all(
-                                            color: const Color(0xFFEAE8F4),
-                                          ),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: const Color(0xFF64748B)
-                                                  .withValues(alpha: 0.07),
-                                              blurRadius: 25,
-                                              offset: const Offset(0, 8),
-                                            ),
-                                          ],
-                                        ),
-                                        child: ClipRRect(
-                                          borderRadius: BorderRadius.circular(
-                                            22,
-                                          ),
-                                          child: Markdown(
-                                            data: markdownText,
-                                            selectable: true,
-                                            padding: const EdgeInsets.all(28),
-                                            styleSheet: MarkdownStyleSheet(
-                                              p: const TextStyle(
-                                                fontSize: 14,
-                                                height: 1.8,
-                                                color: Color(0xFF475569),
-                                              ),
-                                              h1: const TextStyle(
-                                                fontSize: 25,
-                                                fontWeight: FontWeight.w800,
-                                                color: darkText,
-                                                height: 1.5,
-                                              ),
-                                              h2: const TextStyle(
-                                                fontSize: 19,
-                                                fontWeight: FontWeight.w800,
-                                                color: darkText,
-                                                height: 1.6,
-                                              ),
-                                              h3: const TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w700,
-                                                color: primaryPurple,
-                                                height: 1.6,
-                                              ),
-                                              strong: const TextStyle(
-                                                fontWeight: FontWeight.w700,
-                                                color: darkText,
-                                              ),
-                                              listBullet: const TextStyle(
-                                                color: primaryPurple,
-                                                fontSize: 15,
-                                              ),
-                                              blockquoteDecoration:
-                                                  BoxDecoration(
-                                                    color: const Color(
-                                                      0xFFF5F2FF,
-                                                    ),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          12,
-                                                        ),
-                                                    border: const Border(
-                                                      left: BorderSide(
-                                                        color: primaryPurple,
-                                                        width: 4,
-                                                      ),
-                                                    ),
-                                                  ),
-                                              blockquotePadding:
-                                                  const EdgeInsets.all(16),
-                                              blockquote: const TextStyle(
-                                                fontSize: 14,
-                                                height: 1.6,
-                                                color: Color(0xFF475569),
-                                              ),
-                                              code: const TextStyle(
-                                                color: Color(0xFFDB2777),
-                                                backgroundColor: Color(
-                                                  0xFFFDF2F8,
-                                                ),
-                                                fontFamily: 'monospace',
-                                                fontSize: 13,
-                                              ),
-                                              codeblockDecoration:
-                                                  BoxDecoration(
-                                                    color: const Color(
-                                                      0xFFF8FAFC,
-                                                    ),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          12,
-                                                        ),
-                                                    border: Border.all(
-                                                      color: const Color(
-                                                        0xFFE2E8F0,
-                                                      ),
-                                                    ),
-                                                  ),
-                                              horizontalRuleDecoration:
-                                                  const BoxDecoration(
-                                                    border: Border(
-                                                      top: BorderSide(
-                                                        color: Color(
-                                                          0xFFEAE8F4,
-                                                        ),
-                                                        width: 1,
-                                                      ),
-                                                    ),
-                                                  ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-
-                                    const SizedBox(height: 16),
-
-                                    // TOMBOL SELESAI
-                                    SizedBox(
-                                      width: double.infinity,
-                                      height: 54,
-                                      child: ElevatedButton(
-                                        onPressed: () => Navigator.pop(context),
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: primaryPurple,
-                                          foregroundColor: Colors.white,
-                                          elevation: 0,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              15,
-                                            ),
-                                          ),
-                                        ),
-                                        child: const Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            Icon(
-                                              Icons.check_circle_outline,
-                                              size: 19,
-                                            ),
-                                            SizedBox(width: 9),
-                                            Text(
-                                              'Selesai Membaca',
-                                              style: TextStyle(
-                                                fontSize: 15,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 5),
-                                  ],
+                                return StudyGuideContent(
+                                  markdown: markdownText,
+                                  onDone: () => Navigator.pop(context),
                                 );
                               },
 
@@ -285,74 +193,8 @@ class StudyGuideScreen extends ConsumerWidget {
                               ),
 
                               // KONDISI ERROR
-                              error: (error, stack) {
-                                final rawMsg = error.toString().replaceAll(
-                                  'Exception: ',
-                                  '',
-                                );
-
-                                final isOffline =
-                                    rawMsg.contains('[OFFLINE]') ||
-                                    rawMsg.toLowerCase().contains(
-                                      'tidak ada koneksi',
-                                    ) ||
-                                    rawMsg.toLowerCase().contains(
-                                      'periksa jaringan',
-                                    ) ||
-                                    rawMsg.toLowerCase().contains(
-                                      'jaringan terputus',
-                                    );
-
-                                final isQuota =
-                                    !isOffline &&
-                                    (rawMsg.contains('[QUOTA_EXCEEDED]') ||
-                                        rawMsg.toLowerCase().contains(
-                                          'rate limit',
-                                        ) ||
-                                        rawMsg.toLowerCase().contains('429') ||
-                                        rawMsg.toLowerCase().contains('kuota'));
-
-                                final displayMsg = rawMsg
-                                    .replaceAll('[OFFLINE] ', '')
-                                    .replaceAll('[QUOTA_EXCEEDED] ', '')
-                                    .replaceAll('[SYSTEM_ERROR] ', '');
-
-                                final accentColor = isOffline
-                                    ? const Color(0xFFD97706)
-                                    : isQuota
-                                    ? primaryPurple
-                                    : Colors.redAccent;
-
-                                final titleText = isOffline
-                                    ? 'Koneksi Internet Terputus'
-                                    : isQuota
-                                    ? 'Kuota Gemini AI Terlampaui'
-                                    : 'Gagal Memuat Analisis';
-
-                                final iconData = isOffline
-                                    ? Icons.wifi_off_rounded
-                                    : isQuota
-                                    ? Icons.hourglass_top_rounded
-                                    : Icons.error_outline_rounded;
-
-                                return _errorState(
-                                  title: titleText,
-                                  message: displayMsg,
-                                  color: accentColor,
-                                  icon: iconData,
-                                  onRetry: () {
-                                    final session = ref
-                                        .read(quizProvider)
-                                        .value;
-
-                                    if (session != null) {
-                                      ref
-                                          .read(studyGuideProvider.notifier)
-                                          .generateGuide(session);
-                                    }
-                                  },
-                                );
-                              },
+                              error: (error, stack) =>
+                                  _buildError(p, error),
                             ),
                           ),
                         ],
@@ -368,26 +210,108 @@ class StudyGuideScreen extends ConsumerWidget {
     );
   }
 
-  Widget _emptyState() {
+  Widget _topicLabel(AppPalette p, QuizHistoryEntry entry) {
+    return Row(
+      children: [
+        Icon(Icons.history_rounded, size: 16, color: p.textMuted),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            entry.topic,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: p.textSecondary,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          '${entry.correct}/${entry.total} benar',
+          style: TextStyle(fontSize: 12, color: p.textFaint),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildError(AppPalette p, Object error) {
+    final rawMsg = error.toString().replaceAll('Exception: ', '');
+
+    final isOffline = rawMsg.contains('[OFFLINE]') ||
+        rawMsg.toLowerCase().contains('tidak ada koneksi') ||
+        rawMsg.toLowerCase().contains('periksa jaringan') ||
+        rawMsg.toLowerCase().contains('jaringan terputus');
+
+    final isQuota = !isOffline &&
+        (rawMsg.contains('[QUOTA_EXCEEDED]') ||
+            rawMsg.toLowerCase().contains('rate limit') ||
+            rawMsg.toLowerCase().contains('429') ||
+            rawMsg.toLowerCase().contains('kuota'));
+
+    final displayMsg = rawMsg
+        .replaceAll('[OFFLINE] ', '')
+        .replaceAll('[QUOTA_EXCEEDED] ', '')
+        .replaceAll('[SYSTEM_ERROR] ', '');
+
+    final accentColor = isOffline
+        ? p.warning
+        : isQuota
+            ? p.primary
+            : p.error;
+
+    final titleText = isOffline
+        ? 'Koneksi Internet Terputus'
+        : isQuota
+            ? 'Kuota Gemini AI Terlampaui'
+            : 'Gagal Memuat Analisis';
+
+    final iconData = isOffline
+        ? Icons.wifi_off_rounded
+        : isQuota
+            ? Icons.hourglass_top_rounded
+            : Icons.error_outline_rounded;
+
+    return _errorState(
+      p: p,
+      title: titleText,
+      message: displayMsg,
+      color: accentColor,
+      icon: iconData,
+      onRetry: () {
+        if (_fromHistory) {
+          _generateForEntry();
+          return;
+        }
+        final session = ref.read(quizProvider).valueOrNull;
+        if (session != null) {
+          ref.read(studyGuideProvider.notifier).generateGuide(session);
+        }
+      },
+    );
+  }
+
+  Widget _emptyState(AppPalette p) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.menu_book_rounded, size: 55, color: primaryPurple),
+          Icon(Icons.menu_book_rounded, size: 55, color: p.primary),
           const SizedBox(height: 15),
-          const Text(
-            'Belum Ada Panduan Belajar',
+          Text(
+            'Belum ada panduan belajar',
             style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: darkText,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: p.textPrimary,
             ),
           ),
-          const SizedBox(height: 8),
-          const Text(
-            'Panduan belajar belum tersedia untuk sesi ini.',
+          const SizedBox(height: 6),
+          Text(
+            'Selesaikan kuis lalu buka analisis performa.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: mutedText),
+            style: TextStyle(fontSize: 13, color: p.textMuted),
           ),
         ],
       ),
@@ -395,6 +319,7 @@ class StudyGuideScreen extends ConsumerWidget {
   }
 
   Widget _errorState({
+    required AppPalette p,
     required String title,
     required String message,
     required Color color,
@@ -402,72 +327,80 @@ class StudyGuideScreen extends ConsumerWidget {
     required VoidCallback onRetry,
   }) {
     return Center(
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(30),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: const Color(0xFFEAE8F4)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 75,
-              height: 75,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Container(
+          padding: const EdgeInsets.all(28),
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: p.border),
+            boxShadow: [
+              BoxShadow(
+                color: p.shadow,
+                blurRadius: 25,
+                offset: const Offset(0, 8),
               ),
-              child: Icon(icon, size: 35, color: color),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 14,
-                height: 1.6,
-                color: mutedText,
-              ),
-            ),
-            const SizedBox(height: 25),
-            ElevatedButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Coba Lagi'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primaryPurple,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 28,
-                  vertical: 15,
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(16),
                 ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(13),
+                child: Icon(icon, color: color, size: 28),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: p.textPrimary,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 8),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  height: 1.6,
+                  color: p.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton.icon(
+                  onPressed: onRetry,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: color,
+                    foregroundColor: p.onPrimary,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: const Icon(Icons.refresh_rounded, size: 19),
+                  label: const Text(
+                    'Coba Lagi',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

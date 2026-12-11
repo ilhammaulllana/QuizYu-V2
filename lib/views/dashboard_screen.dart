@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/quiz_notifier.dart';
 import '../providers/study_guide_notifier.dart';
+import '../theme/app_palette.dart';
 import 'widgets/quiz_settings_sheet.dart';
 import 'study_guide_screen.dart';
 
@@ -11,6 +12,7 @@ class DashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
     final quizState = ref.watch(quizProvider);
 
     final session = quizState.value;
@@ -26,8 +28,7 @@ class DashboardScreen extends ConsumerWidget {
     final totalQuestions = session.totalQuestions;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-
+      backgroundColor: p.background,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -64,7 +65,11 @@ class DashboardScreen extends ConsumerWidget {
                       // ==================================================
                       // HEADER
                       // ==================================================
-                      _buildHeader(session.topic, isMobile: isMobile),
+                      _buildHeader(
+                        context,
+                        session.topic,
+                        isMobile: isMobile,
+                      ),
 
                       SizedBox(height: isMobile ? 28 : 36),
 
@@ -135,7 +140,13 @@ class DashboardScreen extends ConsumerWidget {
   // HEADER
   // =========================================================================
 
-  Widget _buildHeader(String topic, {required bool isMobile}) {
+  Widget _buildHeader(
+    BuildContext context,
+    String topic, {
+    required bool isMobile,
+  }) {
+    final p = context.palette;
+
     return Column(
       children: [
         Text(
@@ -144,7 +155,7 @@ class DashboardScreen extends ConsumerWidget {
           style: TextStyle(
             fontSize: isMobile ? 26 : 30,
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF0F172A),
+            color: p.textPrimary,
             letterSpacing: -0.7,
           ),
         ),
@@ -158,7 +169,7 @@ class DashboardScreen extends ConsumerWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: isMobile ? 15 : 16,
-            color: const Color(0xFF7F5AF0),
+            color: p.primary,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -177,13 +188,13 @@ class DashboardScreen extends ConsumerWidget {
     required int totalQuestions,
     required bool isMobile,
   }) {
-    final theme = Theme.of(context);
+    final p = context.palette;
 
     final progressColor = accuracy >= 70
-        ? theme.colorScheme.secondary
+        ? p.success
         : accuracy >= 40
-        ? const Color(0xFFFF8906)
-        : theme.colorScheme.error;
+        ? p.warning
+        : p.error;
 
     final gaugeSize = isMobile ? 140.0 : 155.0;
 
@@ -194,12 +205,12 @@ class DashboardScreen extends ConsumerWidget {
         vertical: isMobile ? 24 : 32,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: p.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: p.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: p.shadow,
             blurRadius: 20,
             offset: const Offset(0, 6),
           ),
@@ -222,7 +233,7 @@ class DashboardScreen extends ConsumerWidget {
                   child: CircularProgressIndicator(
                     value: (accuracy / 100).clamp(0.0, 1.0),
                     strokeWidth: isMobile ? 11 : 13,
-                    backgroundColor: const Color(0xFFE2E8F0),
+                    backgroundColor: p.border,
                     valueColor: AlwaysStoppedAnimation<Color>(progressColor),
                   ),
                 ),
@@ -235,18 +246,18 @@ class DashboardScreen extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: isMobile ? 30 : 34,
                         fontWeight: FontWeight.w900,
-                        color: const Color(0xFF0F172A),
+                        color: p.textPrimary,
                         letterSpacing: -1,
                       ),
                     ),
 
                     const SizedBox(height: 2),
 
-                    const Text(
+                    Text(
                       'Akurasi',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF64748B),
+                        color: p.textMuted,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -265,7 +276,7 @@ class DashboardScreen extends ConsumerWidget {
             'Skor Anda',
             style: TextStyle(
               fontSize: isMobile ? 13 : 14,
-              color: const Color(0xFF64748B),
+              color: p.textMuted,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -278,7 +289,7 @@ class DashboardScreen extends ConsumerWidget {
             style: TextStyle(
               fontSize: isMobile ? 16 : 17,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF1E293B),
+              color: p.textPrimary,
             ),
           ),
         ],
@@ -297,15 +308,16 @@ class DashboardScreen extends ConsumerWidget {
     required int skippedCount,
     required bool isMobile,
   }) {
-    final theme = Theme.of(context);
+    final p = context.palette;
 
     return Row(
       children: [
         Expanded(
           child: _buildStatCard(
+            context: context,
             title: 'Benar',
             count: correctCount,
-            color: theme.colorScheme.secondary,
+            color: p.success,
             icon: Icons.check_circle_outline_rounded,
             isMobile: isMobile,
           ),
@@ -315,9 +327,10 @@ class DashboardScreen extends ConsumerWidget {
 
         Expanded(
           child: _buildStatCard(
+            context: context,
             title: 'Salah',
             count: incorrectCount,
-            color: theme.colorScheme.error,
+            color: p.error,
             icon: Icons.highlight_off_rounded,
             isMobile: isMobile,
           ),
@@ -327,9 +340,10 @@ class DashboardScreen extends ConsumerWidget {
 
         Expanded(
           child: _buildStatCard(
+            context: context,
             title: 'Dilewati',
             count: skippedCount,
-            color: const Color(0xFF64748B),
+            color: p.textMuted,
             icon: Icons.next_plan_outlined,
             isMobile: isMobile,
           ),
@@ -343,24 +357,27 @@ class DashboardScreen extends ConsumerWidget {
   // =========================================================================
 
   Widget _buildStatCard({
+    required BuildContext context,
     required String title,
     required int count,
     required Color color,
     required IconData icon,
     required bool isMobile,
   }) {
+    final p = context.palette;
+
     return Container(
       padding: EdgeInsets.symmetric(
         vertical: isMobile ? 14 : 18,
         horizontal: 6,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: p.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: p.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.025),
+            color: p.shadow,
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -389,7 +406,7 @@ class DashboardScreen extends ConsumerWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: isMobile ? 10 : 11,
-              color: const Color(0xFF64748B),
+              color: p.textMuted,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -408,15 +425,15 @@ class DashboardScreen extends ConsumerWidget {
     required dynamic session,
     required bool isMobile,
   }) {
+    final p = context.palette;
+
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF7F5AF0), Color(0xFF9061F9)],
-        ),
+        gradient: LinearGradient(colors: p.brandGradient),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF7F5AF0).withValues(alpha: 0.20),
+            color: p.primary.withValues(alpha: 0.20),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -425,7 +442,7 @@ class DashboardScreen extends ConsumerWidget {
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.transparent,
-          foregroundColor: Colors.white,
+          foregroundColor: AppPalette.onBrand,
           shadowColor: Colors.transparent,
           elevation: 0,
           minimumSize: const Size(double.infinity, 58),
@@ -466,13 +483,13 @@ class DashboardScreen extends ConsumerWidget {
     required BuildContext context,
     required bool isMobile,
   }) {
-    final theme = Theme.of(context);
+    final p = context.palette;
 
     return OutlinedButton(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(double.infinity, 58),
         side: BorderSide(
-          color: theme.primaryColor.withValues(alpha: 0.35),
+          color: p.primary.withValues(alpha: 0.35),
           width: 1.3,
         ),
         padding: EdgeInsets.symmetric(vertical: isMobile ? 17 : 18),
@@ -489,7 +506,7 @@ class DashboardScreen extends ConsumerWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.tune_rounded, size: 20, color: theme.primaryColor),
+          Icon(Icons.tune_rounded, size: 20, color: p.primary),
 
           const SizedBox(width: 10),
 
@@ -497,7 +514,7 @@ class DashboardScreen extends ConsumerWidget {
             'Tambahkan Pertanyaan',
             style: TextStyle(
               fontSize: 15,
-              color: theme.primaryColor,
+              color: p.primary,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -514,10 +531,12 @@ class DashboardScreen extends ConsumerWidget {
     required BuildContext context,
     required WidgetRef ref,
   }) {
+    final p = context.palette;
+
     return Center(
       child: TextButton.icon(
         style: TextButton.styleFrom(
-          foregroundColor: const Color(0xFF64748B),
+          foregroundColor: p.textMuted,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         ),
         onPressed: () {

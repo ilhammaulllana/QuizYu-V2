@@ -12,6 +12,15 @@ class QuizNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
   // yang masih berjalan tidak menimpa state yang sudah direset.
   int _requestToken = 0;
 
+  // Permintaan terakhir, agar pengguna bisa mengulang langsung dari snackbar error.
+  Future<void> Function()? _lastAttempt;
+
+  void retryLastQuiz() {
+    final attempt = _lastAttempt;
+    if (attempt == null) return;
+    attempt();
+  }
+
   /// Memulai sesi kuis baru berdasarkan topik, jumlah soal, dan tingkat kesulitan yang diberikan.
   Future<void> startQuiz({
     required String topic,
@@ -19,6 +28,12 @@ class QuizNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
     required String difficulty,
     String modelVersion = 'Standard',
   }) async {
+    _lastAttempt = () => startQuiz(
+          topic: topic,
+          count: count,
+          difficulty: difficulty,
+          modelVersion: modelVersion,
+        );
     final token = ++_requestToken;
     state = const AsyncValue.loading();
     try {
@@ -115,6 +130,7 @@ class QuizNotifier extends StateNotifier<AsyncValue<QuizSession?>> {
 
   /// Menghasilkan sesi kuis baru berdasarkan pengaturan pengguna (dan menyertakan kesalahan sebelumnya jika difokuskan).
   Future<void> startCustomQuiz(QuizSettings settings) async {
+    _lastAttempt = () => startCustomQuiz(settings);
     final prevSession = state.value;
     
     // Periksa apakah perlu fokus pada topik lemah / perbaikan

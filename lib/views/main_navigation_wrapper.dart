@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../providers/history_notifier.dart';
 import '../providers/quiz_notifier.dart';
+import '../theme/app_palette.dart';
 import 'home_screen.dart';
 import 'quiz_screen.dart';
 import 'dashboard_screen.dart';
@@ -12,9 +14,20 @@ class MainNavigationWrapper extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final quizState = ref.watch(quizProvider);
+    final palette = context.palette;
 
     // Dengarkan status error secara global di wrapper navigasi agar snackbar & log tidak terlewatkan
     ref.listen<AsyncValue>(quizProvider, (previous, next) {
+      // Catat riwayat sekali saat sesi berubah menjadi selesai.
+      // valueOrNull dipakai karena getter `value` pada AsyncError tanpa nilai
+      // melempar error, sehingga listener berhenti sebelum snackbar tampil.
+      final justCompleted =
+          next.valueOrNull?.isCompleted == true &&
+          previous?.valueOrNull?.isCompleted != true;
+      if (justCompleted) {
+        ref.read(historyProvider.notifier).add(next.valueOrNull!);
+      }
+
       next.whenOrNull(
         error: (error, stackTrace) {
           final rawMsg = error.toString().replaceAll('Exception: ', '');
@@ -55,7 +68,7 @@ class MainNavigationWrapper extends ConsumerWidget {
                           : isQuota
                               ? Icons.hourglass_top_rounded
                               : Icons.error_outline_rounded,
-                      color: Colors.white,
+                      color: palette.onPrimary,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -67,10 +80,10 @@ class MainNavigationWrapper extends ConsumerWidget {
                   ],
                 ),
                 backgroundColor: isOffline
-                    ? const Color(0xFFD97706)
+                    ? palette.warning
                     : isQuota
-                        ? const Color(0xFF7F5AF0)
-                        : const Color(0xFFE11D48),
+                        ? palette.primary
+                        : palette.error,
                 behavior: SnackBarBehavior.floating,
                 duration: const Duration(seconds: 5),
                 shape: RoundedRectangleBorder(
@@ -78,10 +91,11 @@ class MainNavigationWrapper extends ConsumerWidget {
                 ),
                 margin: const EdgeInsets.all(16),
                 action: SnackBarAction(
-                  label: 'OK',
-                  textColor: Colors.white,
+                  label: 'Coba Lagi',
+                  textColor: palette.onPrimary,
                   onPressed: () {
                     scaffold.hideCurrentSnackBar();
+                    ref.read(quizProvider.notifier).retryLastQuiz();
                   },
                 ),
               ),

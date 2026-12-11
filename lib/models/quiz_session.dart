@@ -54,6 +54,17 @@ class QuizSession {
     return (correctCount / totalQuestions) * 100;
   }
 
+  /// Soal yang dijawab salah atau dilewati — bahan panduan belajar.
+  List<QuizQuestion> get questionsToReview {
+    final result = <QuizQuestion>[];
+    for (var i = 0; i < questions.length; i++) {
+      if (selectedAnswers[i] != questions[i].correctAnswerIndex) {
+        result.add(questions[i]);
+      }
+    }
+    return result;
+  }
+
   QuizSession copyWith({
     List<QuizQuestion>? questions,
     int? currentIndex,

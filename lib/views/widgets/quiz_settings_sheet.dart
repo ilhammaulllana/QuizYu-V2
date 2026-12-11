@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/quiz_notifier.dart';
 import '../../providers/settings_notifier.dart';
+import '../../theme/app_palette.dart';
 
 class QuizSettingsSheet extends ConsumerStatefulWidget {
   const QuizSettingsSheet({super.key});
@@ -44,7 +45,7 @@ class _QuizSettingsSheetState extends ConsumerState<QuizSettingsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = context.palette;
 
     return Container(
       padding: EdgeInsets.only(
@@ -53,11 +54,11 @@ class _QuizSettingsSheetState extends ConsumerState<QuizSettingsSheet> {
         right: 24,
         top: 10,
       ),
-      decoration: const BoxDecoration(
-        color: Colors.white, // Lembar putih bersih
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(
-          top: BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
+          top: BorderSide(color: p.border, width: 1.5),
         ),
       ),
       child: SingleChildScrollView(
@@ -71,19 +72,19 @@ class _QuizSettingsSheetState extends ConsumerState<QuizSettingsSheet> {
                 width: 48,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE2E8F0),
+                  color: p.border,
                   borderRadius: BorderRadius.circular(2.5),
                 ),
               ),
             ),
             const SizedBox(height: 24),
-            
-            const Text(
+
+            Text(
               'Pengaturan Kuis Lanjutan',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF0F172A),
+                color: p.textPrimary,
                 letterSpacing: -0.5,
               ),
               textAlign: TextAlign.center,
@@ -91,12 +92,12 @@ class _QuizSettingsSheetState extends ConsumerState<QuizSettingsSheet> {
             const SizedBox(height: 24),
 
             // Bagian 1: Fokus Soal
-            const Text(
+            Text(
               '🎯 Fokus Soal',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF64748B),
+                color: p.textMuted,
               ),
             ),
             const SizedBox(height: 10),
@@ -124,12 +125,12 @@ class _QuizSettingsSheetState extends ConsumerState<QuizSettingsSheet> {
             const SizedBox(height: 24),
 
             // Bagian 2: Jumlah Soal
-            const Text(
+            Text(
               '🔢 Jumlah Soal',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF64748B),
+                color: p.textMuted,
               ),
             ),
             Row(
@@ -150,16 +151,16 @@ class _QuizSettingsSheetState extends ConsumerState<QuizSettingsSheet> {
                           duration: const Duration(milliseconds: 200),
                           height: 48,
                           decoration: BoxDecoration(
-                            color: isSelected ? theme.primaryColor : const Color(0xFFF8FAFC),
+                            color: isSelected ? p.primary : p.surfaceAlt,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: isSelected ? theme.primaryColor : const Color(0xFFE2E8F0),
+                              color: isSelected ? p.primary : p.border,
                               width: 1.5,
                             ),
                             boxShadow: isSelected
                                 ? [
                                     BoxShadow(
-                                      color: theme.primaryColor.withValues(alpha: 0.2),
+                                      color: p.primary.withValues(alpha: 0.2),
                                       blurRadius: 8,
                                       offset: const Offset(0, 2),
                                     ),
@@ -172,7 +173,7 @@ class _QuizSettingsSheetState extends ConsumerState<QuizSettingsSheet> {
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: isSelected ? Colors.white : const Color(0xFF64748B),
+                                color: isSelected ? p.onPrimary : p.textMuted,
                               ),
                             ),
                           ),
@@ -197,16 +198,16 @@ class _QuizSettingsSheetState extends ConsumerState<QuizSettingsSheet> {
                         duration: const Duration(milliseconds: 200),
                         height: 48,
                         decoration: BoxDecoration(
-                          color: _isCustom ? theme.primaryColor : const Color(0xFFF8FAFC),
+                          color: _isCustom ? p.primary : p.surfaceAlt,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: _isCustom ? theme.primaryColor : const Color(0xFFE2E8F0),
+                            color: _isCustom ? p.primary : p.border,
                             width: 1.5,
                           ),
                           boxShadow: _isCustom
                               ? [
                                   BoxShadow(
-                                    color: theme.primaryColor.withValues(alpha: 0.2),
+                                    color: p.primary.withValues(alpha: 0.2),
                                     blurRadius: 8,
                                     offset: const Offset(0, 2),
                                   ),
@@ -219,7 +220,7 @@ class _QuizSettingsSheetState extends ConsumerState<QuizSettingsSheet> {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
-                              color: _isCustom ? Colors.white : const Color(0xFF64748B),
+                              color: _isCustom ? p.onPrimary : p.textMuted,
                             ),
                           ),
                         ),
@@ -236,13 +237,13 @@ class _QuizSettingsSheetState extends ConsumerState<QuizSettingsSheet> {
                   Expanded(
                     child: SliderTheme(
                       data: SliderTheme.of(context).copyWith(
-                        activeTrackColor: theme.primaryColor,
-                        inactiveTrackColor: const Color(0xFFEBF5FF),
-                        thumbColor: theme.primaryColor,
-                        overlayColor: theme.primaryColor.withValues(alpha: 0.12),
-                        valueIndicatorColor: theme.primaryColor,
-                        valueIndicatorTextStyle: const TextStyle(
-                          color: Colors.white,
+                        activeTrackColor: p.primary,
+                        inactiveTrackColor: p.surfaceAlt,
+                        thumbColor: p.primary,
+                        overlayColor: p.primary.withValues(alpha: 0.12),
+                        valueIndicatorColor: p.primary,
+                        valueIndicatorTextStyle: TextStyle(
+                          color: p.onPrimary,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -263,16 +264,16 @@ class _QuizSettingsSheetState extends ConsumerState<QuizSettingsSheet> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: theme.primaryColor.withValues(alpha: 0.08),
+                      color: p.primarySoft,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: theme.primaryColor, width: 1.5),
+                      border: Border.all(color: p.primary, width: 1.5),
                     ),
                     child: Text(
                       '$_questionCount',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: theme.primaryColor,
+                        color: p.primary,
                       ),
                     ),
                   ),
@@ -282,21 +283,21 @@ class _QuizSettingsSheetState extends ConsumerState<QuizSettingsSheet> {
             const SizedBox(height: 24),
 
             // Bagian 3: Tingkat Kesulitan
-            const Text(
+            Text(
               '⚡ Tingkat Kesulitan',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF64748B),
+                color: p.textMuted,
               ),
             ),
             const SizedBox(height: 10),
             Row(
               children: ['Mudah', 'Sedang', 'Sulit'].map((level) {
                 final isSelected = _difficulty == level;
-                Color levelColor = theme.primaryColor;
-                if (level == 'Mudah') levelColor = theme.colorScheme.secondary;
-                if (level == 'Sulit') levelColor = theme.colorScheme.error;
+                Color levelColor = p.primary;
+                if (level == 'Mudah') levelColor = p.success;
+                if (level == 'Sulit') levelColor = p.error;
 
                 return Expanded(
                   child: Padding(
@@ -307,10 +308,10 @@ class _QuizSettingsSheetState extends ConsumerState<QuizSettingsSheet> {
                         duration: const Duration(milliseconds: 200),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
-                          color: isSelected ? levelColor : const Color(0xFFF8FAFC),
+                          color: isSelected ? levelColor : p.surfaceAlt,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: isSelected ? levelColor : const Color(0xFFE2E8F0),
+                            color: isSelected ? levelColor : p.border,
                             width: 1.5,
                           ),
                           boxShadow: isSelected
@@ -329,7 +330,7 @@ class _QuizSettingsSheetState extends ConsumerState<QuizSettingsSheet> {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
-                              color: isSelected ? Colors.white : const Color(0xFF64748B),
+                              color: isSelected ? p.onPrimary : p.textMuted,
                             ),
                           ),
                         ),
@@ -345,14 +346,12 @@ class _QuizSettingsSheetState extends ConsumerState<QuizSettingsSheet> {
             Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF7F5AF0), Color(0xFF9061F9)],
-                ),
+                gradient: LinearGradient(colors: p.brandGradient),
               ),
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.transparent,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppPalette.onBrand,
                   shadowColor: Colors.transparent,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
@@ -381,7 +380,7 @@ class _QuizSettingsSheetState extends ConsumerState<QuizSettingsSheet> {
     required bool isSelected,
     required VoidCallback onTap,
   }) {
-    final theme = Theme.of(context);
+    final p = context.palette;
 
     return GestureDetector(
       onTap: onTap,
@@ -389,10 +388,10 @@ class _QuizSettingsSheetState extends ConsumerState<QuizSettingsSheet> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: isSelected ? theme.primaryColor.withValues(alpha: 0.08) : const Color(0xFFF8FAFC),
+          color: isSelected ? p.primarySoft : p.surfaceAlt,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? theme.primaryColor : const Color(0xFFE2E8F0),
+            color: isSelected ? p.primary : p.border,
             width: 1.5,
           ),
         ),
@@ -404,7 +403,7 @@ class _QuizSettingsSheetState extends ConsumerState<QuizSettingsSheet> {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: isSelected ? theme.primaryColor : const Color(0xFF0F172A),
+                color: isSelected ? p.primary : p.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
@@ -412,7 +411,7 @@ class _QuizSettingsSheetState extends ConsumerState<QuizSettingsSheet> {
               subtitle,
               style: TextStyle(
                 fontSize: 11,
-                color: isSelected ? theme.primaryColor.withValues(alpha: 0.8) : const Color(0xFF64748B),
+                color: isSelected ? p.primary.withValues(alpha: 0.8) : p.textMuted,
               ),
             ),
           ],

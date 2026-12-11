@@ -1,54 +1,78 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'app_palette.dart';
 
 class AppTheme {
-  static ThemeData get lightTheme {
+  static ThemeData get lightTheme => _build(Brightness.light);
+  static ThemeData get darkTheme => _build(Brightness.dark);
+
+  static ThemeData _build(Brightness brightness) {
+    final palette = brightness == Brightness.dark
+        ? AppPalette.dark
+        : AppPalette.light;
+    final isDark = brightness == Brightness.dark;
+    final base = isDark ? ThemeData.dark() : ThemeData.light();
+
     return ThemeData(
-      brightness: Brightness.light,
-      scaffoldBackgroundColor: const Color(0xFFF8FAFC), // Putih keabu-abuan bersih
-      primaryColor: const Color(0xFF7F5AF0), // Ungu elektrik
-      colorScheme: const ColorScheme.light(
-        primary: Color(0xFF7F5AF0),
-        secondary: Color(0xFF10B981), // Hijau zamrud
-        error: Color(0xFFEF4565), // Merah cerah
-        surface: Colors.white, // Kartu putih bersih
-        onPrimary: Colors.white,
-        onSecondary: Colors.white,
-        onSurface: Color(0xFF0F172A), // Teks abu-abu gelap
+      brightness: brightness,
+      useMaterial3: true,
+      scaffoldBackgroundColor: palette.background,
+      primaryColor: palette.primary,
+      colorScheme: ColorScheme(
+        brightness: brightness,
+        primary: palette.primary,
+        onPrimary: palette.onPrimary,
+        secondary: palette.success,
+        onSecondary: isDark ? AppPalette.dark.background : Colors.white,
+        error: palette.error,
+        onError: isDark ? AppPalette.dark.background : Colors.white,
+        surface: palette.surface,
+        onSurface: palette.textPrimary,
+        surfaceContainerHighest: palette.surfaceAlt,
+        outline: palette.border,
+        outlineVariant: palette.border,
       ),
+      extensions: [palette],
       textTheme: GoogleFonts.outfitTextTheme(
-        ThemeData.light().textTheme.apply(
-              bodyColor: const Color(0xFF1E293B), // Teks isi abu-abu gelap
-              displayColor: const Color(0xFF0F172A), // Judul teks ekstra gelap
-            ),
+        base.textTheme.apply(
+          bodyColor: palette.textSecondary,
+          displayColor: palette.textPrimary,
+        ),
       ),
       cardTheme: CardThemeData(
-        color: Colors.white,
+        color: palette.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5), // Garis tepi abu-abu lembut
+          side: BorderSide(color: palette.border, width: 1.5),
         ),
+      ),
+      dividerColor: palette.border,
+      iconTheme: IconThemeData(color: palette.textSecondary),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: palette.textPrimary,
+        contentTextStyle: TextStyle(color: palette.background),
+        actionTextColor: palette.primary,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: palette.surface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
+          borderSide: BorderSide(color: palette.border, width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
+          borderSide: BorderSide(color: palette.border, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFF7F5AF0), width: 2),
+          borderSide: BorderSide(color: palette.primary, width: 2),
         ),
-        labelStyle: const TextStyle(color: Color(0xFF64748B)),
-        hintStyle: const TextStyle(color: Color(0xFF94A1B2)),
+        labelStyle: TextStyle(color: palette.textMuted),
+        hintStyle: TextStyle(color: palette.textFaint),
       ),
-      useMaterial3: true,
     );
   }
 }

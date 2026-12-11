@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/quiz_notifier.dart';
+import '../theme/app_palette.dart';
 
 class QuizScreen extends ConsumerWidget {
   const QuizScreen({super.key});
@@ -11,55 +12,58 @@ class QuizScreen extends ConsumerWidget {
   void _showExitConfirmation(BuildContext context, WidgetRef ref) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
-        ),
-        title: const Row(
-          children: [
-            Icon(Icons.warning_amber_rounded, color: Color(0xFFFF8906)),
-            SizedBox(width: 12),
-            Text(
-              'Keluar Kuis?',
-              style: TextStyle(
-                color: Color(0xFF0F172A),
-                fontWeight: FontWeight.bold,
+      builder: (context) {
+        final p = context.palette;
+        return AlertDialog(
+          backgroundColor: p.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: p.border, width: 1.5),
+          ),
+          title: Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, color: p.warning),
+              const SizedBox(width: 12),
+              Text(
+                'Keluar Kuis?',
+                style: TextStyle(
+                  color: p.textPrimary,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
+            ],
+          ),
+          content: Text(
+            'Apakah Anda yakin ingin keluar dari sesi kuis ini? '
+            'Semua progres pengerjaan saat ini akan hilang.',
+            style: TextStyle(color: p.textSecondary),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(
+                'Batal',
+                style: TextStyle(color: p.textMuted),
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: p.error,
+                foregroundColor: p.onPrimary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                elevation: 0,
+              ),
+              onPressed: () {
+                Navigator.of(context).pop();
+                ref.read(quizProvider.notifier).resetQuiz();
+              },
+              child: const Text('Keluar'),
             ),
           ],
-        ),
-        content: const Text(
-          'Apakah Anda yakin ingin keluar dari sesi kuis ini? '
-          'Semua progres pengerjaan saat ini akan hilang.',
-          style: TextStyle(color: Color(0xFF475569)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text(
-              'Batal',
-              style: TextStyle(color: Color(0xFF64748B)),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              elevation: 0,
-            ),
-            onPressed: () {
-              Navigator.of(context).pop();
-              ref.read(quizProvider.notifier).resetQuiz();
-            },
-            child: const Text('Keluar'),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -69,7 +73,7 @@ class QuizScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final quizState = ref.watch(quizProvider);
-    final theme = Theme.of(context);
+    final p = context.palette;
 
     final session = quizState.value;
 
@@ -121,7 +125,7 @@ class QuizScreen extends ConsumerWidget {
         final double verticalPadding = isMobile ? 16 : 24;
 
         return Scaffold(
-          backgroundColor: const Color(0xFFF8FAFC),
+          backgroundColor: p.background,
 
           // ======================================================
           // BILAH APLIKASI (APP BAR)
@@ -129,7 +133,7 @@ class QuizScreen extends ConsumerWidget {
           appBar: PreferredSize(
             preferredSize: Size.fromHeight(isMobile ? 70 : 78),
             child: Container(
-              color: Colors.white,
+              color: p.surface,
               child: SafeArea(
                 bottom: false,
                 child: Column(
@@ -151,9 +155,9 @@ class QuizScreen extends ConsumerWidget {
                                     minWidth: 40,
                                     minHeight: 40,
                                   ),
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.close_rounded,
-                                    color: Color(0xFF0F172A),
+                                    color: p.textPrimary,
                                   ),
                                   onPressed: () =>
                                       _showExitConfirmation(context, ref),
@@ -175,7 +179,7 @@ class QuizScreen extends ConsumerWidget {
                                         style: TextStyle(
                                           fontSize: isMobile ? 13 : 14,
                                           fontWeight: FontWeight.bold,
-                                          color: const Color(0xFF7F5AF0),
+                                          color: p.primary,
                                         ),
                                       ),
                                       const SizedBox(height: 2),
@@ -183,7 +187,7 @@ class QuizScreen extends ConsumerWidget {
                                         'Soal ${questionIdx + 1} dari $totalQuestions',
                                         style: TextStyle(
                                           fontSize: isMobile ? 11 : 12,
-                                          color: const Color(0xFF64748B),
+                                          color: p.textMuted,
                                         ),
                                       ),
                                     ],
@@ -209,9 +213,9 @@ class QuizScreen extends ConsumerWidget {
                             child: LinearProgressIndicator(
                               value: progress,
                               minHeight: 5,
-                              backgroundColor: const Color(0xFFE2E8F0),
+                              backgroundColor: p.border,
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                theme.primaryColor,
+                                p.primary,
                               ),
                             ),
                           ),
@@ -249,16 +253,16 @@ class QuizScreen extends ConsumerWidget {
                           Container(
                             padding: EdgeInsets.all(isMobile ? 18 : 24),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: p.surface,
                               borderRadius: BorderRadius.circular(
                                 isMobile ? 16 : 20,
                               ),
                               border: Border.all(
-                                color: const Color(0xFFE2E8F0),
+                                color: p.border,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.03),
+                                  color: p.shadow,
                                   blurRadius: 12,
                                   offset: const Offset(0, 4),
                                 ),
@@ -269,7 +273,7 @@ class QuizScreen extends ConsumerWidget {
                               style: TextStyle(
                                 fontSize: isMobile ? 17 : 19,
                                 fontWeight: FontWeight.w600,
-                                color: const Color(0xFF0F172A),
+                                color: p.textPrimary,
                                 height: 1.5,
                                 letterSpacing: -0.2,
                               ),
@@ -322,10 +326,10 @@ class QuizScreen extends ConsumerWidget {
                               child: Container(
                                 padding: EdgeInsets.all(isMobile ? 16 : 20),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF0FDF4),
+                                  color: p.successSoft,
                                   borderRadius: BorderRadius.circular(16),
                                   border: Border.all(
-                                    color: const Color(0xFFBBF7D0),
+                                    color: p.successBorder,
                                     width: 1.5,
                                   ),
                                 ),
@@ -336,7 +340,7 @@ class QuizScreen extends ConsumerWidget {
                                       children: [
                                         Icon(
                                           Icons.lightbulb_outline_rounded,
-                                          color: theme.colorScheme.secondary,
+                                          color: p.success,
                                           size: 20,
                                         ),
                                         const SizedBox(width: 8),
@@ -345,7 +349,7 @@ class QuizScreen extends ConsumerWidget {
                                           style: TextStyle(
                                             fontSize: isMobile ? 14 : 15,
                                             fontWeight: FontWeight.bold,
-                                            color: theme.colorScheme.secondary,
+                                            color: p.success,
                                           ),
                                         ),
                                       ],
@@ -355,7 +359,7 @@ class QuizScreen extends ConsumerWidget {
                                       currentQuestion.explanation,
                                       style: TextStyle(
                                         fontSize: isMobile ? 13 : 14,
-                                        color: const Color(0xFF1E293B),
+                                        color: p.textPrimary,
                                         height: 1.5,
                                       ),
                                     ),
@@ -383,10 +387,10 @@ class QuizScreen extends ConsumerWidget {
                   horizontal: horizontalPadding,
                   vertical: isMobile ? 12 : 16,
                 ),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                decoration: BoxDecoration(
+                  color: p.surface,
                   border: Border(
-                    top: BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
+                    top: BorderSide(color: p.border, width: 1.5),
                   ),
                 ),
                 child: SafeArea(
@@ -403,7 +407,6 @@ class QuizScreen extends ConsumerWidget {
                           questionIdx: questionIdx,
                           totalQuestions: totalQuestions,
                           isMobile: isMobile,
-                          theme: theme,
                         ),
                       ),
                     ),
@@ -427,13 +430,14 @@ class QuizScreen extends ConsumerWidget {
     required int questionIdx,
     required int totalQuestions,
     required bool isMobile,
-    required ThemeData theme,
   }) {
+    final p = context.palette;
+
     final Widget primaryAction = isAnswered
         ? ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: theme.primaryColor,
-              foregroundColor: Colors.white,
+              backgroundColor: p.primary,
+              foregroundColor: p.onPrimary,
               padding: EdgeInsets.symmetric(vertical: isMobile ? 14 : 16),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -467,7 +471,7 @@ class QuizScreen extends ConsumerWidget {
           )
         : OutlinedButton(
             style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
+              side: BorderSide(color: p.border, width: 1.5),
               padding: EdgeInsets.symmetric(vertical: isMobile ? 14 : 16),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -484,14 +488,14 @@ class QuizScreen extends ConsumerWidget {
                   'Lewati Soal',
                   style: TextStyle(
                     fontSize: isMobile ? 15 : 16,
-                    color: const Color(0xFF475569),
+                    color: p.textSecondary,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Icon(
+                Icon(
                   Icons.skip_next_rounded,
-                  color: Color(0xFF475569),
+                  color: p.textSecondary,
                   size: 18,
                 ),
               ],
@@ -505,7 +509,7 @@ class QuizScreen extends ConsumerWidget {
       children: [
         OutlinedButton(
           style: OutlinedButton.styleFrom(
-            side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
+            side: BorderSide(color: p.border, width: 1.5),
             padding: EdgeInsets.symmetric(
               horizontal: isMobile ? 14 : 18,
               vertical: isMobile ? 14 : 16,
@@ -520,18 +524,18 @@ class QuizScreen extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.arrow_back_rounded,
-                color: Color(0xFF475569),
+                color: p.textSecondary,
                 size: 18,
               ),
               if (!isMobile) ...[
                 const SizedBox(width: 8),
-                const Text(
+                Text(
                   'Sebelumnya',
                   style: TextStyle(
                     fontSize: 16,
-                    color: Color(0xFF475569),
+                    color: p.textSecondary,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -558,14 +562,14 @@ class QuizScreen extends ConsumerWidget {
     required bool isSelected,
     required bool isMobile,
   }) {
-    final theme = Theme.of(context);
+    final p = context.palette;
 
     final letter = String.fromCharCode(65 + index);
 
-    Color cardBgColor = Colors.white;
-    Color borderColor = const Color(0xFFE2E8F0);
-    Color letterBgColor = const Color(0xFFF1F5F9);
-    Color letterTextColor = const Color(0xFF64748B);
+    Color cardBgColor = p.surface;
+    Color borderColor = p.border;
+    Color letterBgColor = p.surfaceAlt;
+    Color letterTextColor = p.textMuted;
 
     Widget suffixIcon = const SizedBox.shrink();
 
@@ -574,25 +578,25 @@ class QuizScreen extends ConsumerWidget {
     // ==========================================================
     if (isAnswered) {
       if (index == correctIndex) {
-        cardBgColor = const Color(0xFFECFDF5);
-        borderColor = const Color(0xFF10B981);
-        letterBgColor = const Color(0xFF10B981);
-        letterTextColor = Colors.white;
+        cardBgColor = p.successSoft;
+        borderColor = p.success;
+        letterBgColor = p.success;
+        letterTextColor = p.onPrimary;
 
-        suffixIcon = const Icon(
+        suffixIcon = Icon(
           Icons.check_circle_rounded,
-          color: Color(0xFF10B981),
+          color: p.success,
         );
       } else if (isSelected) {
-        cardBgColor = const Color(0xFFFEF2F2);
-        borderColor = const Color(0xFFEF4444);
-        letterBgColor = const Color(0xFFEF4444);
-        letterTextColor = Colors.white;
+        cardBgColor = p.errorSoft;
+        borderColor = p.error;
+        letterBgColor = p.error;
+        letterTextColor = p.onPrimary;
 
-        suffixIcon = const Icon(Icons.cancel_rounded, color: Color(0xFFEF4444));
+        suffixIcon = Icon(Icons.cancel_rounded, color: p.error);
       }
     } else if (isSelected) {
-      borderColor = theme.primaryColor;
+      borderColor = p.primary;
     }
 
     // ==========================================================
@@ -616,7 +620,7 @@ class QuizScreen extends ConsumerWidget {
           border: Border.all(color: borderColor, width: 1.5),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
+              color: p.shadow,
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),
@@ -659,8 +663,8 @@ class QuizScreen extends ConsumerWidget {
                   fontSize: isMobile ? 14 : 15,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                   color: isAnswered && index != correctIndex && !isSelected
-                      ? const Color(0xFF94A1B2)
-                      : const Color(0xFF1E293B),
+                      ? p.textFaint
+                      : p.textPrimary,
                   height: 1.4,
                 ),
               ),
@@ -697,16 +701,16 @@ class _HintAccordionState extends State<HintAccordion>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = context.palette;
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: p.surfaceAlt,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: _isExpanded
-              ? theme.primaryColor.withValues(alpha: 0.4)
-              : const Color(0xFFE2E8F0),
+              ? p.primary.withValues(alpha: 0.4)
+              : p.border,
           width: 1,
         ),
       ),
@@ -733,18 +737,16 @@ class _HintAccordionState extends State<HintAccordion>
                     Icon(
                       Icons.help_outline_rounded,
                       size: 18,
-                      color: _isExpanded
-                          ? theme.primaryColor
-                          : const Color(0xFF64748B),
+                      color: _isExpanded ? p.primary : p.textMuted,
                     ),
                     const SizedBox(width: 10),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Tampilkan Petunjuk',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF1E293B),
+                          color: p.textPrimary,
                         ),
                       ),
                     ),
@@ -754,9 +756,7 @@ class _HintAccordionState extends State<HintAccordion>
                       child: Icon(
                         Icons.keyboard_arrow_down_rounded,
                         size: 20,
-                        color: _isExpanded
-                            ? theme.primaryColor
-                            : const Color(0xFF64748B),
+                        color: _isExpanded ? p.primary : p.textMuted,
                       ),
                     ),
                   ],
@@ -775,9 +775,9 @@ class _HintAccordionState extends State<HintAccordion>
                   alignment: Alignment.centerLeft,
                   child: Text(
                     widget.hintText,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: Color(0xFF475569),
+                      color: p.textSecondary,
                       fontStyle: FontStyle.italic,
                       height: 1.4,
                     ),
