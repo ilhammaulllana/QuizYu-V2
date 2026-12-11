@@ -5,8 +5,8 @@ import '../models/quiz_history.dart';
 import '../providers/history_notifier.dart';
 import '../providers/quiz_notifier.dart';
 import '../providers/settings_notifier.dart';
-import '../providers/theme_notifier.dart';
 import '../theme/app_palette.dart';
+import 'widgets/quizyu_header.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -102,7 +102,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final double titleSize = isDesktop ? 44 : (isTablet ? 38 : 30);
     final double subtitleSize = isDesktop ? 17 : (isTablet ? 16 : 14.5);
     final double logoHeight = isDesktop ? 34 : 28;
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       backgroundColor: p.background,
@@ -129,7 +128,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _buildHeader(p, isDark: isDark, logoHeight: logoHeight),
+                      QuizYuHeader(logoHeight: logoHeight),
                       SizedBox(height: isDesktop ? 56 : 36),
                       _buildHero(
                         p,
@@ -157,75 +156,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ---------------------------------------------------------------- HEADER
-
-  Widget _buildHeader(
-    AppPalette p, {
-    required bool isDark,
-    required double logoHeight,
-  }) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        // Wordmark: glyph asli q + yu, diwarnai gradien merek agar terbaca di
-        // mode terang maupun gelap.
-        ShaderMask(
-          blendMode: BlendMode.srcIn,
-          shaderCallback: (bounds) =>
-              LinearGradient(colors: p.brandGradient).createShader(bounds),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Image.asset(
-                'assets/wordmark_yu.png',
-                height: logoHeight,
-                filterQuality: FilterQuality.high,
-              ),
-            ],
-          ),
-        ),
-        Row(
-          children: [
-            _buildHeaderIconButton(
-              p,
-              icon: isDark
-                  ? Icons.light_mode_outlined
-                  : Icons.dark_mode_outlined,
-              tooltip: isDark ? 'Mode terang' : 'Mode gelap',
-              onTap: () => ref.read(themeModeProvider.notifier).toggle(),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHeaderIconButton(
-    AppPalette p, {
-    required IconData icon,
-    required String tooltip,
-    required VoidCallback onTap,
-  }) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: p.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: p.border),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(9),
-            child: Icon(icon, size: 20, color: p.textSecondary),
           ),
         ),
       ),

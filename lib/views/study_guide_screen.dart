@@ -8,6 +8,7 @@ import '../providers/study_guide_notifier.dart';
 import '../services/api_service.dart';
 import '../theme/app_palette.dart';
 import 'loading_screen.dart';
+import 'widgets/quizyu_header.dart';
 import 'widgets/study_guide_content.dart';
 
 class StudyGuideScreen extends ConsumerStatefulWidget {
@@ -102,51 +103,24 @@ class _StudyGuideScreenState extends ConsumerState<StudyGuideScreen> {
             children: [
               // HEADER / BAGIAN ATAS
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 28,
-                  vertical: 14,
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: Icon(
-                        Icons.arrow_back_rounded,
-                        color: p.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'QuizYu',
-                      style: TextStyle(
-                        fontSize: 23,
-                        fontWeight: FontWeight.w800,
-                        color: p.primary,
-                        letterSpacing: -0.8,
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: p.primary,
-                        borderRadius: BorderRadius.circular(15),
-                        boxShadow: [
-                          BoxShadow(
-                            color: p.primary.withValues(alpha: 0.25),
-                            blurRadius: 15,
-                            offset: const Offset(0, 5),
+                padding: const EdgeInsets.only(top: 12, bottom: 4),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1100),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: QuizYuHeader(
+                        leading: IconButton(
+                          onPressed: () => Navigator.pop(context),
+                          tooltip: 'Kembali',
+                          icon: Icon(
+                            Icons.arrow_back_rounded,
+                            color: p.textPrimary,
                           ),
-                        ],
-                      ),
-                      child: Icon(
-                        Icons.menu_book_rounded,
-                        color: p.onPrimary,
-                        size: 23,
+                        ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
 
